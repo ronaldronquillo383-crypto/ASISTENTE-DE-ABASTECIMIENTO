@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BI Supply Chain Dashboard — Ronald Ronquillo</title>
+    <meta name="description" content="Dashboard Ejecutivo Interactivo de Abastecimiento, Ensamble e Inventario — Evaluación Asistente de Abastecimiento — Ronald Ronquillo">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --navy:   #1B365D;
+            --navy-d: #0f1e36;
+            --blue:   #4A90E2;
+            --green:  #28A745;
+            --red:    #DC3545;
+            --amber:  #F59E0B;
+            --teal:   #17A2B8;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--navy-d);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Animated background ── */
+        .bg-mesh {
+            position: fixed; inset: 0; z-index: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 20% 30%, rgba(74,144,226,0.20) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 80% at 80% 80%, rgba(40,167,69,0.13) 0%, transparent 60%),
+                radial-gradient(ellipse 70% 50% at 60% 10%, rgba(220,53,69,0.08) 0%, transparent 60%),
+                linear-gradient(135deg, #0a1628 0%, #1B365D 50%, #0f1e36 100%);
+            animation: bgPulse 8s ease-in-out infinite alternate;
+        }
+        @keyframes bgPulse { from{filter:brightness(1)} to{filter:brightness(1.12)} }
+
+        .particles { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+        .particle  { position: absolute; border-radius: 50%; opacity: 0; animation: floatUp linear infinite; }
+        @keyframes floatUp {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 0.6; } 90% { opacity: 0.3; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        .grid-overlay {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(74,144,226,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(74,144,226,0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        /* ── Layout ── */
+        .main-wrapper {
+            position: relative; z-index: 10;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh;
+            padding: 5rem 2rem 6rem;
+            text-align: center;
+        }
+
+        /* ── Status badge ── */
+        .top-badge {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(74,144,226,0.15);
+            border: 1px solid rgba(74,144,226,0.35);
+            border-radius: 999px;
+            padding: 0.4rem 1.1rem;
+            font-size: 0.78rem; font-weight: 600;
+            letter-spacing: 1px; text-transform: uppercase;
+            color: #93c5fd; margin-bottom: 2rem;
+            animation: fadeSlideDown 0.7s ease both;
+        }
+        .dot { width:7px; height:7px; border-radius:50%; background:#4ade80; box-shadow:0 0 6px #4ade80; animation:blink 1.5s ease-in-out infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        /* ── Author chip ── */
+        .author-chip {
+            display: inline-flex; align-items: center; gap: 0.7rem;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 999px;
+            padding: 0.35rem 1rem 0.35rem 0.35rem;
+            margin-bottom: 1.8rem;
+            animation: fadeSlideDown 0.8s 0.05s ease both;
+        }
+        .author-chip .av {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, #4A90E2, #1B365D);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.75rem; color: white;
+            box-shadow: 0 0 10px rgba(74,144,226,0.4);
+        }
+        .author-chip .name  { font-weight: 700; font-size: 0.85rem; color: white; }
+        .author-chip .role  { font-size: 0.68rem; color: rgba(255,255,255,0.5); }
+
+        /* ── Logo ── */
+        .logo-ring {
+            width: 90px; height: 90px; border-radius: 24px;
+            background: linear-gradient(135deg, rgba(74,144,226,0.3), rgba(27,54,93,0.6));
+            border: 1px solid rgba(74,144,226,0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; margin: 0 auto 1.8rem;
+            box-shadow: 0 0 40px rgba(74,144,226,0.25), inset 0 1px 0 rgba(255,255,255,0.1);
+            animation: fadeSlideDown 0.8s 0.1s ease both, logoPulse 4s 1s ease-in-out infinite;
+        }
+        @keyframes logoPulse {
+            0%,100% { box-shadow: 0 0 40px rgba(74,144,226,0.25), inset 0 1px 0 rgba(255,255,255,0.1); }
+            50%      { box-shadow: 0 0 65px rgba(74,144,226,0.45), inset 0 1px 0 rgba(255,255,255,0.15); }
+        }
+
+        /* ── Title ── */
+        .main-title {
+            font-size: clamp(2rem, 5vw, 3.4rem);
+            font-weight: 900; line-height: 1.1; letter-spacing: -1px;
+            margin-bottom: 0.7rem;
+            animation: fadeSlideDown 0.8s 0.2s ease both;
+            background: linear-gradient(135deg, #ffffff 0%, #93c5fd 60%, #60a5fa 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .main-title span {
+            background: linear-gradient(135deg, #34d399 0%, #06b6d4 100%);
+            -webkit-background-clip: text; background-clip: text;
+        }
+        .main-subtitle {
+            font-size: clamp(0.88rem, 2vw, 1rem);
+            color: rgba(255,255,255,0.6); max-width: 560px; line-height: 1.65;
+            margin-bottom: 2.5rem;
+            animation: fadeSlideDown 0.8s 0.3s ease both;
+        }
+
+        /* ── Version tags ── */
+        .version-tags {
+            display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center;
+            margin-bottom: 2rem;
+            animation: fadeSlideDown 0.8s 0.32s ease both;
+        }
+        .vtag {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 999px; padding: 0.2rem 0.75rem;
+            font-size: 0.7rem; font-weight: 600; color: rgba(255,255,255,0.65);
+        }
+        .vtag.new { border-color: rgba(52,211,153,0.4); color: #34d399; background: rgba(52,211,153,0.08); }
+        .vtag i { font-size: 0.65rem; }
+
+        /* ── KPI Pills ── */
+        .kpi-pills {
+            display: flex; gap: 0.7rem; flex-wrap: wrap; justify-content: center;
+            margin-bottom: 2.5rem;
+            animation: fadeSlideDown 0.8s 0.4s ease both;
+        }
+        .kpi-pill {
+            display: flex; flex-direction: column; align-items: center;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 14px; padding: 0.85rem 1.3rem; min-width: 105px;
+            backdrop-filter: blur(8px); transition: transform 0.2s, border-color 0.2s;
+        }
+        .kpi-pill:hover { transform: translateY(-4px); border-color: rgba(74,144,226,0.5); }
+        .kpi-pill .val { font-size: 1.55rem; font-weight: 800; line-height: 1; }
+        .kpi-pill .lbl { font-size: 0.62rem; font-weight: 600; text-transform: uppercase; opacity: 0.6; margin-top: 0.25rem; letter-spacing: 0.4px; }
+        .kpi-pill.c-blue  .val { color: #93c5fd; }
+        .kpi-pill.c-green .val { color: #4ade80; }
+        .kpi-pill.c-teal  .val { color: #22d3ee; }
+        .kpi-pill.c-amber .val { color: #fbbf24; }
+        .kpi-pill.c-red   .val { color: #f87171; }
+        .kpi-pill.c-purple .val { color: #c4b5fd; }
+
+        /* ── CTA buttons ── */
+        .cta-group { display: flex; flex-direction: column; align-items: center; gap: 0.85rem; animation: fadeSlideDown 0.8s 0.5s ease both; }
+        .cta-btn {
+            display: inline-flex; align-items: center; gap: 0.75rem;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white; text-decoration: none; border-radius: 14px;
+            padding: 1rem 2.2rem; font-size: 1rem; font-weight: 700;
+            box-shadow: 0 8px 32px rgba(37,99,235,0.4); transition: all 0.25s;
+            border: 1px solid rgba(255,255,255,0.15);
+            animation: ctaPulse 3s 1.5s ease-in-out infinite;
+            position: relative; overflow: hidden;
+        }
+        .cta-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent); opacity:0; transition:opacity 0.2s; }
+        .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(37,99,235,0.55); color: white; }
+        .cta-btn:hover::before { opacity: 1; }
+        @keyframes ctaPulse { 0%,100%{box-shadow:0 8px 32px rgba(37,99,235,0.4)} 50%{box-shadow:0 8px 48px rgba(37,99,235,0.65)} }
+
+        .cta-secondary {
+            display: inline-flex; align-items: center; gap: 0.45rem;
+            color: rgba(255,255,255,0.5); text-decoration: none;
+            font-size: 0.83rem; font-weight: 500; transition: color 0.2s;
+        }
+        .cta-secondary:hover { color: rgba(255,255,255,0.9); }
+
+        /* ── Countdown ── */
+        .countdown-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 1.5rem; animation: fadeSlideDown 0.8s 0.7s ease both; }
+        .countdown-label { font-size: 0.7rem; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.4rem; }
+        .countdown-ring  { position: relative; width: 48px; height: 48px; }
+        .countdown-ring svg { width: 48px; height: 48px; transform: rotate(-90deg); }
+        .countdown-ring circle { fill: none; }
+        .ring-bg   { stroke: rgba(255,255,255,0.1); stroke-width: 3; }
+        .ring-fill { stroke: #4A90E2; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 126; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+        .countdown-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; font-weight: 800; color: #93c5fd; }
+
+        /* ── Feature grid ── */
+        .features-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 0.7rem; margin-top: 2.5rem; max-width: 860px; width: 100%;
+            animation: fadeSlideDown 0.9s 0.8s ease both;
+        }
+        @media (max-width: 700px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
+        .feat-card {
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px; padding: 0.9rem 1rem;
+            display: flex; align-items: center; gap: 0.65rem;
+            font-size: 0.8rem; color: rgba(255,255,255,0.7); transition: all 0.2s;
+            text-align: left;
+        }
+        .feat-card:hover { background: rgba(74,144,226,0.12); border-color: rgba(74,144,226,0.3); color: white; }
+        .feat-card .fi { font-size: 1.1rem; flex-shrink: 0; }
+        .feat-card .new-tag { font-size: 0.55rem; font-weight: 700; background: #34d399; color: #065f46; border-radius: 4px; padding: 1px 5px; margin-left: auto; }
+
+        /* ── Bottom bar ── */
+        .bottom-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.65rem 2rem;
+            background: rgba(15,30,54,0.9); border-top: 1px solid rgba(255,255,255,0.07);
+            backdrop-filter: blur(14px); font-size: 0.73rem; color: rgba(255,255,255,0.35); z-index: 20;
+        }
+        .bottom-bar .tag { display: flex; align-items: center; gap: 0.4rem; }
+        .bottom-bar .tag i { color: #4A90E2; }
+        .bottom-bar .tag.highlight { color: rgba(255,255,255,0.7); font-weight: 600; }
+
+        /* ── Changelog pill ── */
+        .changelog {
+            display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center;
+            margin-top: 1.5rem; margin-bottom: 0.5rem;
+            animation: fadeSlideDown 0.9s 0.85s ease both;
+        }
+        .cl-item {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            font-size: 0.68rem; color: rgba(255,255,255,0.45);
+        }
+        .cl-item i { color: #4ade80; font-size: 0.6rem; }
+
+        @keyframes fadeSlideDown {
+            from { opacity: 0; transform: translateY(-18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-mesh"></div>
+    <div class="grid-overlay"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="main-wrapper">
+
+        <!-- Status badge -->
+        <div class="top-badge">
+            <span class="dot"></span>
+            Sistema BI activo — Evaluación Asistente de Abastecimiento
+        </div>
+
+        <!-- Author chip -->
+        <div class="author-chip">
+            <div class="av">RR</div>
+            <div>
+                <div class="name">Ronald Ronquillo</div>
+                <div class="role">Asistente de Abastecimiento · Supply Chain</div>
+            </div>
+        </div>
+
+        <!-- Logo -->
+        <div class="logo-ring">
+            <i class="fa-solid fa-chart-line" style="color: #93c5fd;"></i>
+        </div>
+
+        <!-- Title -->
+        <h1 class="main-title">Supply Chain<br><span>BI Dashboard</span></h1>
+        <p class="main-subtitle">
+            Análisis ejecutivo integral de abastecimiento, ensamble e inventario.
+            Auditoría de calidad de datos, conciliación SAP, KPIs gerenciales y análisis de mejora.
+        </p>
+
+        <!-- Version tags -->
+        <div class="version-tags">
+            <span class="vtag"><i class="fa-solid fa-check"></i> 4 Ejercicios resueltos</span>
+            <span class="vtag new"><i class="fa-solid fa-sparkles"></i> Análisis de mejora incluido</span>
+            <span class="vtag new"><i class="fa-solid fa-sparkles"></i> PDF ejecutivo integrado</span>
+            <span class="vtag"><i class="fa-solid fa-check"></i> Ronald Ronquillo</span>
+            <span class="vtag"><i class="fa-solid fa-check"></i> Junio 2026</span>
+        </div>
+
+        <!-- KPI Pills -->
+        <div class="kpi-pills">
+            <div class="kpi-pill c-blue">
+                <span class="val">190</span>
+                <span class="lbl">Unidades</span>
+            </div>
+            <div class="kpi-pill c-green">
+                <span class="val">112</span>
+                <span class="lbl">Almacenado PT</span>
+            </div>
+            <div class="kpi-pill c-teal">
+                <span class="val">78</span>
+                <span class="lbl">En Tránsito PT</span>
+            </div>
+            <div class="kpi-pill c-amber">
+                <span class="val">En Ensam.</span>
+                <span class="lbl">En Ensamble</span>
+            </div>
+            <div class="kpi-pill c-red">
+                <span class="val">171</span>
+                <span class="lbl">Faltantes SAP</span>
+            </div>
+            <div class="kpi-pill c-purple">
+                <span class="val">~10%</span>
+                <span class="lbl">Cobertura SAP</span>
+            </div>
+        </div>
+
+        <!-- CTA -->
+        <div class="cta-group">
+            <a href="dashboard_abastecimiento.html" class="cta-btn" id="cta-main">
+                <i class="fa-solid fa-gauge-high"></i>
+                Abrir Dashboard Interactivo
+                <i class="fa-solid fa-arrow-right"></i>
+            </a>
+            <a href="dashboard_abastecimiento.html" class="cta-secondary">
+                <i class="fa-solid fa-circle-arrow-right"></i>
+                <span id="redirect-text">Redirigiendo automáticamente…</span>
+            </a>
+        </div>
+
+        <!-- Countdown -->
+        <div class="countdown-wrap">
+            <div class="countdown-label">Auto-redireccionamiento en</div>
+            <div class="countdown-ring">
+                <svg viewBox="0 0 52 52">
+                    <circle class="ring-bg"   cx="26" cy="26" r="20"/>
+                    <circle class="ring-fill" id="ring-fill" cx="26" cy="26" r="20"/>
+                </svg>
+                <div class="countdown-num" id="countdown-num">5</div>
+            </div>
+        </div>
+
+        <!-- What's new changelog -->
+        <div class="changelog">
+            <span class="cl-item"><i class="fa-solid fa-circle-check"></i> Nombre Ronald Ronquillo en sidebar, header y portada</span>
+            <span class="cl-item"><i class="fa-solid fa-circle-check"></i> Análisis ejecutivo en PDF al imprimir</span>
+            <span class="cl-item"><i class="fa-solid fa-circle-check"></i> Matriz de riesgo y plan de acción 3 fases</span>
+            <span class="cl-item"><i class="fa-solid fa-circle-check"></i> 7 gráficos interactivos + scatter plot</span>
+            <span class="cl-item"><i class="fa-solid fa-circle-check"></i> Hover-highlight en duplicados</span>
+            <span class="cl-item"><i class="fa-solid fa-circle-check"></i> Excel con hoja ANALISIS_MEJORAS</span>
+        </div>
+
+        <!-- Feature grid -->
+        <div class="features-grid">
+            <div class="feat-card">
+                <span class="fi">📊</span>
+                <span>7 Gráficos interactivos + Scatter</span>
+            </div>
+            <div class="feat-card">
+                <span class="fi">🔍</span>
+                <span>Filtros dinámicos tiempo real</span>
+            </div>
+            <div class="feat-card">
+                <span class="fi">⚠️</span>
+                <span>Auditoría de calidad de datos</span>
+            </div>
+            <div class="feat-card">
+                <span class="fi">🔗</span>
+                <span>Conciliación EPX ↔ SAP</span>
+            </div>
+            <div class="feat-card">
+                <span class="fi">📄</span>
+                <span>Análisis PDF ejecutivo al imprimir</span>
+                <span class="new-tag">NEW</span>
+            </div>
+            <div class="feat-card">
+                <span class="fi">📈</span>
+                <span>8 KPIs con gauges ejecutivos</span>
+            </div>
+            <div class="feat-card">
+                <span class="fi">🧠</span>
+                <span>Análisis de mejora + Matriz de riesgo</span>
+                <span class="new-tag">NEW</span>
+            </div>
+            <div class="feat-card">
+                <span class="fi">📥</span>
+                <span>Exportar Excel filtrado desde HTML</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="bottom-bar">
+        <div class="tag highlight">
+            <i class="fa-solid fa-user-tie"></i>
+            Ronald Ronquillo — Asistente de Abastecimiento
+        </div>
+        <div class="tag">
+            <i class="fa-solid fa-code"></i>
+            Excel · Python · HTML/CSS/JS · Chart.js
+        </div>
+        <div class="tag" id="current-date"></div>
+    </div>
+
+    <script>
+        // ── Particles ──
+        const colors = ['#93c5fd','#4ade80','#fbbf24','#f87171','#22d3ee','#c4b5fd'];
+        const cont = document.getElementById('particles');
+        for (let i = 0; i < 35; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const s = Math.random() * 6 + 2;
+            p.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${Math.random()*12+8}s;animation-delay:${Math.random()*8}s;opacity:0;`;
+            cont.appendChild(p);
+        }
+
+        // ── Date ──
+        const now = new Date();
+        document.getElementById('current-date').innerHTML =
+            `<i class="fa-regular fa-clock"></i> ${now.toLocaleDateString('es-EC',{day:'2-digit',month:'long',year:'numeric'})}`;
+
+        // ── Countdown ──
+        const TOTAL = 5;
+        const circ  = 2 * Math.PI * 20;
+        const rf    = document.getElementById('ring-fill');
+        const numEl = document.getElementById('countdown-num');
+        rf.style.strokeDasharray  = circ;
+        rf.style.strokeDashoffset = 0;
+
+        let rem = TOTAL;
+        const tick = setInterval(() => {
+            rem--;
+            numEl.textContent = rem;
+            rf.style.strokeDashoffset = circ * (1 - rem / TOTAL);
+            if (rem <= 0) { clearInterval(tick); window.location.href = 'dashboard_abastecimiento.html'; }
+        }, 1000);
+
+        document.getElementById('cta-main').addEventListener('click', () => clearInterval(tick));
+    </script>
+</body>
+</html>
